@@ -1,0 +1,5 @@
+env : "local"
+http:
+  port: 8080
+  host: "localhost"
+  timeout: 5000
