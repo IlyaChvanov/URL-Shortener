@@ -20,3 +20,22 @@ func (u *URLRepo) SaveURL(ctx context.Context, originalURL string, alias string)
 	_, err := u.db.ExecContext(ctx, query, uuid.New(), originalURL, alias)
 	return err
 }
+
+func (u *URLRepo) IsAliasExist(ctx context.Context, alias string) (bool, error) {
+	query := `
+		SELECT EXISTS(
+			SELECT 1
+			FROM url
+			WHERE alias = $1
+		)
+	`
+
+	var exists bool
+
+	err := u.db.QueryRowContext(ctx, query, alias).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+
+	return exists, nil
+}

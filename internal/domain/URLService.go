@@ -2,11 +2,14 @@ package domain
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 )
 
 type URLRepo interface {
 	SaveURL(ctx context.Context, originalURL string, alias string) error
+	IsAliasExist(ctx context.Context, alias string) (bool, error)
 }
 type URLService struct {
 	urlRepo URLRepo
@@ -18,7 +21,7 @@ func NewURLService(urlRepo URLRepo) *URLService {
 
 func (u *URLService) SaveURL(ctx context.Context, originalURL string, alias string) error {
 	if alias == "" {
-		generatedAlias, err := u.generateAlias(originalURL)
+		generatedAlias, err := u.generateAlias(ctx, originalURL)
 		if err != nil {
 			return fmt.Errorf("cannot generate alias: %w", err)
 		}
@@ -32,6 +35,31 @@ func (u *URLService) SaveURL(ctx context.Context, originalURL string, alias stri
 	return nil
 }
 
-func (u *URLService) generateAlias(originalURL string) (string, error) {
-	//todo generate
+func (u *URLService) generateAlias(ctx context.Context, originalURL string) (string, error) {
+	hash := sha256.Sum256([]byte(originalURL))
+
+	const maxAttempts = 10
+
+	for i := 0; i < maxAttempts; i++ {
+		alias := base64.RawURLEncoding.EncodeToString(hash[:6])
+
+		exists, err := u.urlRepo.IsAliasExist(ctx, alias)
+		if err == nil {
+			return "", err
+		}
+
+		if !exists {
+			return alias, nil
+		}
+
+		hash = sha256.Sum256(hash[:])
+
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		default:
+		}
+	}
+
+	return "", fmt.Errorf("cannot generate unique alias from: %w", originalURL)
 }
