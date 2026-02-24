@@ -96,6 +96,7 @@ func setupServer(logger *slog.Logger, cfg *config.Config, urlService *domain.URL
 	router.Use(middleware.URLFormat)
 
 	router.Post("/api/v1/create-mapping", handlers.NewHandler(urlService, logger).SaveUrl)
+	router.Get("/api/v1/alias/{alias}", handlers.NewHandler(urlService, logger).Redirect)
 	srv := &http.Server{
 		Addr:    cfg.Address,
 		Handler: router,

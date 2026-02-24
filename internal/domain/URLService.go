@@ -10,6 +10,7 @@ import (
 type URLRepo interface {
 	SaveURL(ctx context.Context, originalURL string, alias string) error
 	IsAliasExist(ctx context.Context, alias string) (bool, error)
+	GetOriginalURL(ctx context.Context, alias string) (string, error)
 }
 type URLService struct {
 	urlRepo URLRepo
@@ -62,4 +63,21 @@ func (u *URLService) generateAlias(ctx context.Context, originalURL string) (str
 	}
 
 	return "", fmt.Errorf("cannot generate unique alias from: %w", originalURL)
+}
+
+func (u *URLService) Redirect(ctx context.Context, alias string) (string, error) {
+	if alias == "" {
+		return "", fmt.Errorf("alias is empty")
+	}
+
+	originalURL, err := u.urlRepo.GetOriginalURL(ctx, alias)
+	if err != nil {
+		return "", err
+	}
+
+	if originalURL == "" {
+		return "", fmt.Errorf("url not found")
+	}
+
+	return originalURL, nil
 }

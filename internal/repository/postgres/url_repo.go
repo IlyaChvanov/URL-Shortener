@@ -11,6 +11,23 @@ type URLRepo struct {
 	db *sql.DB
 }
 
+func (u *URLRepo) GetOriginalURL(ctx context.Context, alias string) (string, error) {
+	query := `
+		SELECT original_url
+		FROM url
+		WHERE alias = $1
+	`
+
+	var originalURL string
+
+	err := u.db.QueryRowContext(ctx, query, alias).Scan(&originalURL)
+	if err != nil {
+		return "", err
+	}
+
+	return originalURL, nil
+}
+
 func NewURLRepo(db *sql.DB) *URLRepo {
 	return &URLRepo{db: db}
 }
