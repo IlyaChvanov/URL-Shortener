@@ -45,7 +45,7 @@ func (u *URLService) generateAlias(ctx context.Context, originalURL string) (str
 		alias := base64.RawURLEncoding.EncodeToString(hash[:6])
 
 		exists, err := u.urlRepo.IsAliasExist(ctx, alias)
-		if err == nil {
+		if err != nil {
 			return "", err
 		}
 
